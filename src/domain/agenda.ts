@@ -27,7 +27,10 @@ export const cuenta = (r: Reserva) => r.estado !== 'cancelada'
 
 export function abierto(fecha: string, a: AjustesAgenda, especiales: Record<string, DiaEspecial>) {
   const e = especiales[fecha]
-  return e ? e.abierto : a.dias.includes(parse(fecha).getDay())
+  if (e) return e.abierto
+  // Fuera de la temporada de visitas no se recibe gente
+  if ((a.desde && fecha < a.desde) || (a.hasta && fecha > a.hasta)) return false
+  return a.dias.includes(parse(fecha).getDay())
 }
 
 /** Turnos del día y si ya están ocupados. Incluye horas que no son de los turnos normales si alguien reservó a esa hora. */
@@ -54,8 +57,10 @@ export function proximosLibres(a: AjustesAgenda, especiales: Record<string, DiaE
   const out: { fecha: string; turnos: Turno[] }[] = []
   // Hoy solo se ofrecen las horas que aún no han pasado.
   const hoyIso = iso(ahora), ya = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`
+  // Si la temporada aún no empieza, se cuenta desde su primer día
+  const inicio = a.desde && a.desde > iso(ref) ? parse(a.desde) : ref
   for (let i = 0; i < rango && out.length < maxDias; i++) {
-    const f = iso(sumar(ref, i))
+    const f = iso(sumar(inicio, i))
     if (!abierto(f, a, especiales)) continue
     const ts = turnosDe(f, a, reservas).filter(t => a.horas.includes(t.hora) && !t.ocupado && (f !== hoyIso || t.hora > ya))
     if (ts.length) out.push({ fecha: f, turnos: ts })
@@ -84,14 +89,22 @@ export function estadoCultivo(lotes: Lote[], ref = hoy()) {
 
 export function mensajeDisponibilidad(a: AjustesAgenda, especiales: Record<string, DiaEspecial>, reservas: ConId<Reserva>[], lotes: Lote[], ref = hoy(), ahora = new Date()) {
   const libres = proximosLibres(a, especiales, reservas, ref, ahora)
-  const l: string[] = ['¡Hola! Gracias por escribirnos a Girasoleros Cerinza 🌻', '']
-  const c = estadoCultivo(lotes, ref)
-  if (c) l.push(c, '')
+  const firma = a.firma?.trim()
+  const l: string[] = [firma ? '¡Hola! ¿Cómo estás? 🌻' : '¡Hola! Gracias por escribirnos a Girasoleros Cerinza 🌻']
+  if (firma) l.push(`Hablas con ${firma}, de Girasoleros Cerinza.`)
+  l.push('')
+  const dm = (f: string) => parse(f).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })
+  const hoyIso = iso(ref)
+  if (a.desde && a.desde > hoyIso) l.push(`🌻 Nuestros campos de girasol estarán disponibles a partir del ${dm(a.desde)}${a.hasta ? ` hasta el ${dm(a.hasta)}` : ''}.`, '')
+  else if (a.hasta && a.hasta >= hoyIso) l.push(`🌻 Nuestros campos de girasol están abiertos hasta el ${dm(a.hasta)}.`, '')
+  else { const c = estadoCultivo(lotes, ref); if (c) l.push(c, '') }
+  const dur = a.duracion === 1 ? '1 hora' : `${String(a.duracion).replace('.', ',')} horas`
+  if (a.precio) l.push(`💵 La entrada tiene un costo de ${plata(a.precio)} por persona${a.incluye?.trim() ? ` e incluye ${a.incluye.trim()}` : ''}.`, '')
+  if (a.recorrido) l.push(`🚶 El recorrido guiado dura en promedio ${a.recorrido} minutos y el tiempo dentro del cultivo es de ${dur} en total.`, '')
   if (libres.length) {
-    l.push(`📅 Días y horarios disponibles (la visita dura ${a.duracion === 1 ? '1 hora' : a.duracion + ' horas'}):`)
+    l.push(a.recorrido ? '📅 Días y horarios disponibles:' : `📅 Días y horarios disponibles (la visita dura ${dur}):`)
     for (const d of libres) l.push(`• ${may(fDia(d.fecha))}: ${d.turnos.map(t => hora12(t.hora)).join(', ')}`)
   } else l.push('📅 Por ahora no tenemos horas libres en los próximos días. Escríbenos y te avisamos cuando abramos nuevas fechas.')
-  if (a.precio) l.push('', `💵 Valor: ${plata(a.precio)} por persona.`)
   if (a.mapa) l.push('', `📍 Ubicación: ${a.mapa}`)
   if (a.recomendaciones.trim()) l.push('', a.recomendaciones.trim())
   l.push('', 'Para separar tu hora, respóndenos con el día, la hora y cuántas personas vienen.')

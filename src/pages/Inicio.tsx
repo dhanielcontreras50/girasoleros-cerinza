@@ -11,7 +11,8 @@ import type { Foto } from '../domain/tipos'
 import { Cuadricula, FotoImg, fotoFondo, portadaLote, Visor } from './Galeria'
 import { useState } from 'react'
 import { VERSION } from '../version'
-import { ProximasVisitas } from './Agenda'
+import { ProximasVisitas, useMensajeTuristas } from './Agenda'
+import { enviar } from '../compartir'
 
 export function Diferencia({ v, prom: r, palabra = "" }: { v: number | null; prom: number | null; palabra?: string }) {
   if (v === null || r === null) return null
@@ -44,6 +45,7 @@ export function LoteCard({ l, lotes, temporada, fotos = [] }: { l: ConId<Lote>; 
 
 export default function Inicio() {
   const { lotes, temporadas, movs, fotos, reservas, listo } = useDatos()
+  const tur = useMensajeTuristas()
   const hayVisitas = reservas.some(r => r.fecha >= iso(hoy()) && (r.estado === 'pendiente' || r.estado === 'confirmada'))
   const [ver, setVer] = useState<number | null>(null)
   const fondo = fotoFondo(fotos)
@@ -56,6 +58,7 @@ export default function Inicio() {
     <div className="stack-lg">
       {fondo ? <div className="hero"><FotoImg f={fondo} alt="" /><div className="brand"><Flor /><div><div className="eyebrow">{flarga(hoy())}</div><h1>Girasoleros Cerinza</h1><div className="ver">Versión {VERSION}</div></div></div></div>
         : <div className="brand"><Flor /><div><div className="eyebrow">{flarga(hoy())}</div><h1>Girasoleros Cerinza</h1><div className="ver">Versión {VERSION}</div></div></div>}
+      <button className="btn full sun" onClick={() => tur.configurada ? enviar(tur.msg, tur.paraEnviar) : ir('cultivo/agenda')}>📲 Responder a un turista</button>
       <section className="stack"><h2>Lotes en curso</h2>
         {!listo ? <div className="empty">Cargando…</div> : activos.length ? activos.map(l => <LoteCard key={l.id} l={l} lotes={lotes} fotos={fotos} temporada={tn(l.temporadaId)} />)
           : <div className="empty">Aún no hay lotes sembrados. Ve a <b>Siembras</b>, crea la temporada y agrega el lote con su fecha de siembra.

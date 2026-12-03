@@ -2,6 +2,11 @@
 
 Cada cambio publicado sube la versión (`src/version.ts`) y se marca en git con la etiqueta `vX.Y`.
 
+## 1.11 — 3 dic 2026
+- Botón "📲 Responder a un turista" en Inicio: copia el mensaje de saludo y abre WhatsApp con las fotos en un solo toque.
+- En Agenda › Horarios: quién responde ("Hablas con…"), temporada de visitas (desde/hasta), qué incluye la entrada y duración del recorrido guiado.
+- El mensaje de saludo sigue el estilo de Daniel y fuera de la temporada el calendario queda cerrado.
+
 ## 1.10 — 2 nov 2026
 - Se muestra el número de versión en Inicio y en el menú de la cuenta.
 - La barra de abajo resalta en amarillo la pantalla en la que estás (antes siempre se veía resaltado Registrar).

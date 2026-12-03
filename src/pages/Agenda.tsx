@@ -70,10 +70,17 @@ function AjustesSheet({ a, onCerrar }: { a: AjustesAgenda; onCerrar: () => void 
       if (!horas.length) { toast('Agrega al menos una hora'); return }
       crearConId('ajustes', 'agenda', {
         ...a, dias, horas: [...horas].sort(), duracion: +valor(f, 'duracion') || 2, precio: +valor(f, 'precio') || 0,
+        firma: valor(f, 'firma').trim(), desde: valor(f, 'desde'), hasta: valor(f, 'hasta'), incluye: valor(f, 'incluye').trim(), recorrido: +valor(f, 'recorrido') || 0,
         paquete: valor(f, 'paquete'), mapa: valor(f, 'mapa').trim(), recomendaciones: valor(f, 'reco')
       } satisfies AjustesAgenda)
       onCerrar(); toast('Horarios guardados')
     }}>
+      <label>Quién responde<input name="firma" defaultValue={a.firma || ''} placeholder="Ej: Daniel Contreras" />
+        <small className="muted">El mensaje empieza con "Hablas con…". Déjalo vacío si no quieres decir el nombre.</small></label>
+      <div><b>Temporada de visitas</b><div className="two" style={{ marginTop: 6 }}>
+        <label>Desde<input name="desde" type="date" defaultValue={a.desde || ''} /></label>
+        <label>Hasta<input name="hasta" type="date" defaultValue={a.hasta || ''} /></label></div>
+        <small className="muted">Fuera de estas fechas el calendario queda cerrado. Vacío = sin límite.</small></div>
       <div><b>Días de visita</b><div className="seg wrap" style={{ marginTop: 6 }}>{[1, 2, 3, 4, 5, 6, 0].map(d =>
         <button type="button" key={d} className={dias.includes(d) ? 'on' : ''} aria-pressed={dias.includes(d)} onClick={() => setDias(dias.includes(d) ? dias.filter(x => x !== d) : [...dias, d])}>{DIAS_SEMANA[d].slice(0, 3)}</button>)}</div>
         <small className="muted">Los festivos o días especiales los abres desde el calendario.</small></div>
@@ -85,6 +92,8 @@ function AjustesSheet({ a, onCerrar }: { a: AjustesAgenda; onCerrar: () => void 
         <small className="muted">Cada hora de entrada es para un solo grupo: al confirmar una reserva, esa hora se bloquea.</small></label>
       <div className="two"><label>Valor por persona<input name="precio" type="number" min="0" inputMode="numeric" defaultValue={a.precio || ''} placeholder="0" /></label>
         <label>Paquete<select name="paquete" defaultValue={a.paquete}>{PAQUETES.map(p => <option key={p}>{p}</option>)}</select></label></div>
+      <label>La entrada incluye<input name="incluye" defaultValue={a.incluye || ''} placeholder="Ej: una degustación de semillas de girasol tostado" /></label>
+      <label>Recorrido guiado (minutos)<input name="recorrido" type="number" min="0" inputMode="numeric" defaultValue={a.recorrido || ''} placeholder="Ej: 25" /></label>
       <label>Enlace de ubicación<input name="mapa" type="url" defaultValue={a.mapa} placeholder="https://maps.app.goo.gl/…" />
         <small className="muted">En Google Maps busca la finca, toca Compartir y copia el enlace.</small></label>
       <label>Recomendaciones para el turista<textarea name="reco" rows={3} defaultValue={a.recomendaciones} /></label>
@@ -213,8 +222,19 @@ function ResFila({ r, onClick, conDia }: { r: R; onClick: () => void; conDia?: b
     <span className={'chip est-' + r.estado}>{ESTADOS[r.estado]}</span></button>
 }
 
+/** Mensaje de saludo para turistas y las fotos que van con él. */
+export function useMensajeTuristas() {
+  const { reservas, lotes, fotos } = useDatos()
+  const { a, configurada, esp } = useAgenda()
+  const msg = mensajeDisponibilidad(a, esp, reservas, lotes)
+  const vit = loteVitrina(lotes)
+  const auto = a.fotosSaludo === undefined
+  const paraEnviar = auto ? fotosParaTuristas(fotos, vit?.l.id) : a.fotosSaludo!.map(id => fotos.find(f => f.id === id)).filter((f): f is ConId<Foto> => !!f)
+  return { msg, paraEnviar, auto, configurada }
+}
+
 export default function Agenda() {
-  const { reservas, lotes, fotos, listo } = useDatos()
+  const { reservas, listo } = useDatos()
   const { a, configurada, esp } = useAgenda()
   const [mes, setMes] = useState(() => { const d = hoy(); return new Date(d.getFullYear(), d.getMonth(), 1) })
   const [sel, setSel] = useState(iso(hoy()))
@@ -225,10 +245,7 @@ export default function Agenda() {
   const [dia, setDia] = useState(false)
   const [todo, setTodo] = useState(false)
 
-  const msg = mensajeDisponibilidad(a, esp, reservas, lotes)
-  const vit = loteVitrina(lotes)
-  const auto = a.fotosSaludo === undefined
-  const paraEnviar = auto ? fotosParaTuristas(fotos, vit?.l.id) : a.fotosSaludo!.map(id => fotos.find(f => f.id === id)).filter((f): f is ConId<Foto> => !!f)
+  const { msg, paraEnviar, auto } = useMensajeTuristas()
   const [escoger, setEscoger] = useState(false)
   const estado = (f: string) => estadoDia(f, a, esp, reservas)
   const nRes = (f: string) => reservas.filter(r => r.fecha === f && r.estado !== 'cancelada').length

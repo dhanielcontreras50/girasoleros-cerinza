@@ -34,4 +34,6 @@ export type Reserva = { fecha: string; hora: string; nombre: string; telefono: s
 export type DiaEspecial = { abierto: boolean; motivo: string }
 export type AjustesAgenda = { dias: number[]; horas: string[]; duracion: number; cupo?: number; precio: number; paquete: string; mapa: string; recomendaciones: string
   /** fotos escogidas para el saludo (si no hay, se usan las favoritas) y para la confirmación */
-  fotosSaludo?: string[]; fotoConfirmacion?: string | null }
+  fotosSaludo?: string[]; fotoConfirmacion?: string | null
+  /** quién responde, temporada de visitas, qué incluye la entrada y duración del recorrido guiado (min) */
+  firma?: string; desde?: string; hasta?: string; incluye?: string; recorrido?: number }

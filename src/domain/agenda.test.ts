@@ -45,6 +45,19 @@ it('arma el mensaje con los próximos días libres', () => {
   expect(c).toContain('saldo $20.000')
 })
 
+it('arma el saludo con firma, temporada, lo que incluye y el recorrido', () => {
+  const b = { ...a, dias: [3, 6, 0], firma: 'Daniel Contreras', desde: '2026-12-12', hasta: '2027-01-31', incluye: 'una degustación de semillas de girasol tostado', recorrido: 25 }
+  const m = mensajeDisponibilidad(b, {}, [], [], parse('2026-12-02'), new Date(2026, 11, 2, 22, 0))
+  expect(m).toContain('Hablas con Daniel Contreras, de Girasoleros Cerinza.')
+  expect(m).toContain('disponibles a partir del 12 de diciembre hasta el 31 de enero')
+  expect(m).toContain('$10.000 por persona e incluye una degustación de semillas de girasol tostado')
+  expect(m).toContain('dura en promedio 25 minutos y el tiempo dentro del cultivo es de 2 horas en total')
+  expect(m).toContain('• Sábado, 12 de diciembre')
+  expect(m).not.toContain('Domingo, 6 de diciembre')
+  expect(estadoDia('2026-12-06', b, {}, [], parse('2026-12-02'))).toBe('cerrado')
+  expect(estadoDia('2027-02-06', b, {}, [], parse('2026-12-02'))).toBe('cerrado')
+})
+
 it('prepara el número para WhatsApp', () => {
   expect(telWa('310 123 4567')).toBe('573101234567')
   expect(telWa('+57 310 1234567')).toBe('573101234567')
