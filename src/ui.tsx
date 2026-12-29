@@ -25,7 +25,33 @@ export function Toasts() {
     let t: number | undefined
     mostrarToast = msg => { setM(msg); clearTimeout(t); t = window.setTimeout(() => setM(null), 2200) }
   }, [])
-  return m ? <div className="toast" role="status">{m}</div> : null
+  return <>{m && <div className="toast" role="status">{m}</div>}<FaltaTexto /></>
+}
+
+/*
+ * WhatsApp en Android muchas veces recibe las fotos y bota el texto que va con ellas.
+ * Después de compartir con fotos se ofrece un segundo toque para mandar solo el texto al mismo chat.
+ */
+let mostrarFaltaTexto: (texto: string) => void = () => {}
+export const ofrecerTexto = (texto: string) => mostrarFaltaTexto(texto)
+function FaltaTexto() {
+  const [texto, setTexto] = useState<string | null>(null)
+  useEffect(() => { mostrarFaltaTexto = setTexto }, [])
+  if (!texto) return null
+  const enviarTexto = async () => {
+    const t = texto; setTexto(null)
+    try { if (navigator.share) { await navigator.share({ text: t }); return } } catch (e) { if ((e as Error)?.name === 'AbortError') return }
+    toast('El texto está copiado. Pégalo en el chat')
+  }
+  return (
+    <div className="sheet" onClick={e => { if (e.target === e.currentTarget) setTexto(null) }}>
+      <div role="dialog" aria-modal="true" className="stack">
+        <h2>¿Llegó el texto?</h2>
+        <p className="muted" style={{ margin: 0 }}>WhatsApp a veces manda solo las fotos. Si falta el mensaje, tócalo abajo y escoge el mismo chat. También quedó copiado: puedes mantener presionado en el chat y pegar.</p>
+        <div className="two"><button className="btn ghost" onClick={() => setTexto(null)}>Sí llegó</button><button className="btn" onClick={enviarTexto}>Enviar el texto</button></div>
+      </div>
+    </div>
+  )
 }
 
 export function Sheet({ titulo, children, onCerrar, onGuardar, textoGuardar = 'Guardar' }: {
